@@ -20,7 +20,8 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
 5. **Plot the variance.** PROSECCO plots the cumulative explained variance, with the number of dimensions used marked.
 6. **Select.** Each untagged object is matched to the reference objects in the auxiliary space and gets a weight. Untagged objects with a weight above `weight_cut` are labelled as candidates.
 7. **Plot the selection.** PROSECCO plots the sample, the candidates and the confirmed GCs in the first two dimensions. Both plots are shown by default, and you can hide or save them.
-8. **Output.** The function returns the catalogue with the new coordinates, the weights and the labels. It can also save the result as a CSV and the plots as PDFs.
+8. **Print the equations.** For PCA and MLPCA, PROSECCO prints the equations of PC1 and PC2 as combinations of the input variables, and can save them to a text file.
+9. **Output.** The function returns the catalogue with the new coordinates, the weights and the labels. It can also save the result as a CSV, the plots as PDFs and the equations as a text file.
 
 ---
 
@@ -208,6 +209,45 @@ fig, ax = plot_projection(result['PC1'], result['PC2'],
 
 ---
 
+## Principal component equations
+
+Every PCA or MLPCA run prints the equations that build the plotted components, PC1 and PC2 by default, from the input variables:
+
+```text
+Equations of the PCs from the input variables:
+  PC1: 0.4521*(u-g) - 0.3012*(g-r) + 0.2210*(r-i) + ... + 1.2345
+  PC2: -0.1180*(u-g) + 0.6044*(g-r) - 0.0371*(r-i) + ... - 0.5512
+```
+
+PCA subtracts the mean of each variable before projecting. The equations include that step in the constant term at the end, so they can be applied directly to the input values, for example to place new objects in the same space. Each variable name is written in parentheses, so that names containing a minus sign, like `u-g`, stay readable.
+
+To save them to a text file, with one line per component:
+
+```python
+# saved as catalogue_PC_equations.txt
+prosecco.prosecco('catalogue.csv', values, save_equations=True)
+
+# saved under a name of your choice
+prosecco.prosecco('catalogue.csv', values, equations_file='results/PC_equations.txt')
+```
+
+The file contains:
+
+```text
+PC1: 0.4521*(u-g) - 0.3012*(g-r) + 0.2210*(r-i) + ... + 1.2345
+PC2: -0.1180*(u-g) + 0.6044*(g-r) - 0.0371*(r-i) + ... - 0.5512
+```
+
+A few details:
+
+- **Which components.** The equations follow `projection_dims`, so `projection_dims=(1, 3)` gives PC1 and PC3.
+- **MLPCA.** The file is called `<catalogue_name>_MLPC_equations.txt`, and the equations apply to the de-noised values.
+- **UMAP.** UMAP is non-linear, so it has no equations.
+- **Rounding.** Coefficients are rounded to 4 decimals. Values computed from the equations can differ from the `PC1`/`PC2` output columns by about 0.001.
+- **DataFrame input.** There is no file name to build the default from, so pass `equations_file` to save the equations.
+
+---
+
 ## Parameters
 
 Only `input_catalogue`, `value_columns` and `error_columns` can be given by position. Every other parameter must be given by name.
@@ -279,6 +319,13 @@ Only `input_catalogue`, `value_columns` and `error_columns` can be given by posi
 | `projection_coverage` | `0.9` | Fraction of the catalogue inside each axis of the projection plot, centred on the median. The axes are widened if needed so every candidate is inside. `None` shows every object. |
 | `projection_xlim`, `projection_ylim` | `None` | Fixed axis limits for the projection plot, for example `(-4, 4)`. They are kept as given, even if some candidates fall outside. |
 
+### Equations
+
+| Parameter | Default | Description |
+|---|---|---|
+| `save_equations` | `False` | PCA and MLPCA only. Save the equations of the plotted components to a text file. They are always printed. |
+| `equations_file` | `None` | Name of the equations file. Giving one also turns on `save_equations`. The default is `<catalogue_name>_PC_equations.txt` (`_MLPC_equations.txt` for MLPCA). |
+
 With a DataFrame as input, both plot file names must be given to save the plots.
 
 ### Run
@@ -309,6 +356,7 @@ Files written, when asked for:
 | `<input>_output.csv` or `output_catalogue` | `save=True` or `output_catalogue` given |
 | `<catalogue_name>_cumulative_explained_variance.pdf` or `variance_plot_file` | `save_plot=True` or a plot file name given |
 | `<catalogue_name>_PC1_vs_PC2.pdf` or `projection_plot_file` | `save_plot=True` or a plot file name given |
+| `<catalogue_name>_PC_equations.txt` or `equations_file` | `save_equations=True` or `equations_file` given (PCA and MLPCA) |
 
 ---
 
@@ -316,9 +364,9 @@ Files written, when asked for:
 
 | Exception | When |
 |---|---|
-| `ValueError` | Unknown `method` or `selection`; MLPCA without `error_columns`; value and error lists of different lengths; both `n_dims` and `explained_variance` given; `n_dims` out of range; euclidean distance with a matching method other than `'nearest'`; an output column that would overwrite an existing one; `save=True` for a DataFrame input with no `output_catalogue`, or `save_plot=True` without both plot file names; `projection_dims` that are not two different dimensions of the auxiliary space. |
+| `ValueError` | Unknown `method` or `selection`; MLPCA without `error_columns`; value and error lists of different lengths; both `n_dims` and `explained_variance` given; `n_dims` out of range; euclidean distance with a matching method other than `'nearest'`; an output column that would overwrite an existing one; `save=True` for a DataFrame input with no `output_catalogue`, or `save_plot=True` without both plot file names, or `save_equations=True` without `equations_file`; `projection_dims` that are not two different dimensions of the auxiliary space. |
 | `KeyError` | A value, error or reference column is missing from the catalogue. |
-| `TypeError` | An input, output or plot file of the wrong type, or a keyword-only parameter given by position. |
+| `TypeError` | An input, output, plot or equations file of the wrong type, or a keyword-only parameter given by position. |
 | `RuntimeError` | MLPCA did not converge within `max_iter`. |
 | `ImportError` | `umap-learn` or `missforest` is needed but not installed. |
 
@@ -338,6 +386,7 @@ A selection method is a function that takes the projected coordinates `X`, the d
 
 - `plot_cumulative_variance(variance_ratio, n_used=None, thresholds=(0.95, 0.99), chosen=None, chosen_label=None, xlabel='Principal Components', used_label=None, filename=None, show=True)`: plots the cumulative explained variance and returns `fig, ax`.
 - `plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2', ref_label='Confirmed', candidate_label='Candidates', sample_label='Catalogue Sources', coverage=0.9, xlim=None, ylim=None, filename=None, show=True, log=None)`: plots the sample, the candidates and the confirmed objects, and returns `fig, ax`.
+- `pc_equations(pca, value_columns, dims=(1, 2), prefix='PC', decimals=4)`: writes the equations of the components of a fitted scikit-learn PCA as combinations of the input variables, and returns them as a list of lines.
 - `MLPCA(X, Xsd, p, max_iter=1e5, log=print)`: maximum-likelihood PCA. It returns `U, S, V`, and `U @ S @ V` is the de-noised data. You can use it on its own.
 
 ---
