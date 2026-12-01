@@ -44,13 +44,7 @@ pip install prosecco
 | `umap-learn` | `method='UMAP'` (only imported when used) |
 | `missforest` | imputing missing values, when `max_missing > 0` (only imported when used) |
 
-To install all of them at once, use the `requirements.txt` file in this repository:
-
-```bash
-pip install -r requirements.txt
-```
-
-Or install them by name:
+To install them by name, use:
 
 ```bash
 pip install numpy pandas scipy scikit-learn matplotlib pymatchit umap-learn missforest
