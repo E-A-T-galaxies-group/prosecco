@@ -24,13 +24,11 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
 
 ## Installation
 
-PROSECCO is a single module, `gc_selection.py`. Put it in your project or on your `PYTHONPATH` and install the dependencies.
-
-**Required**
-
 ```bash
-pip install numpy pandas scipy scikit-learn pymatchit
+pip install prosecco
 ```
+
+This also installs the required dependencies: numpy, pandas, scipy, scikit-learn and pymatchit.
 
 **Optional**, needed only by some features
 
@@ -44,9 +42,9 @@ pip install missforest     # imputation, when the catalogue has missing values
 ## Quick start
 
 ```python
-import gc_selection as gc
+import prosecco
 
-catalogue = gc.select_gc_candidates(
+catalogue = prosecco.prosecco(
     'catalogue.csv',
     ['u-g', 'u-r', 'u-i', 'g-r', 'g-i', 'r-i'],
     save=True,                      # writes catalogue_output.csv
@@ -62,11 +60,11 @@ PCA with a chosen variance threshold, allowing up to 2 missing values per object
 ```python
 values = ['u-g', 'u-r', 'u-i', 'g-r', 'g-i', 'r-i']
 
-catalogue = gc.select_gc_candidates('catalogue.csv', values,
-                                    method='PCA',
-                                    explained_variance=0.99,   # or n_dims=3
-                                    max_missing=2,
-                                    save=True)
+catalogue = prosecco.prosecco('catalogue.csv', values,
+                              method='PCA',
+                              explained_variance=0.99,   # or n_dims=3
+                              max_missing=2,
+                              save=True)
 ```
 
 MLPCA, which needs the uncertainties as the third argument:
@@ -74,16 +72,16 @@ MLPCA, which needs the uncertainties as the third argument:
 ```python
 errors = ['err_u-g', 'err_u-r', 'err_u-i', 'err_g-r', 'err_g-i', 'err_r-i']
 
-catalogue = gc.select_gc_candidates('catalogue.csv', values, errors, method='MLPCA')
+catalogue = prosecco.prosecco('catalogue.csv', values, errors, method='MLPCA')
 ```
 
 UMAP with a fixed number of dimensions and a seed, so the results can be reproduced:
 
 ```python
-catalogue = gc.select_gc_candidates('catalogue.csv', values,
-                                    method='UMAP', n_dims=3,
-                                    n_neighbors=50, min_dist=0.1,
-                                    random_state=42)
+catalogue = prosecco.prosecco('catalogue.csv', values,
+                              method='UMAP', n_dims=3,
+                              n_neighbors=50, min_dist=0.1,
+                              random_state=42)
 ```
 
 A DataFrame already in memory (it is not modified). To save the result, you must give an output name:
@@ -92,7 +90,7 @@ A DataFrame already in memory (it is not modified). To save the result, you must
 import pandas as pd
 
 df = pd.read_csv('catalogue.csv')
-result = gc.select_gc_candidates(df, values, output_catalogue='my_result.csv')
+result = prosecco.prosecco(df, values, output_catalogue='my_result.csv')
 ```
 
 ---
@@ -191,7 +189,7 @@ PROSECCO never overwrites a column. If any of these names already exists in the 
 A selection method is a function that takes the projected coordinates `X`, the dimension names and the boolean array `is_ref`, plus its own settings, and returns one weight per object. To add one:
 
 1. Write the function next to `_matching_selection`.
-2. Add its name to the `selection` check at the start of `select_gc_candidates`.
+2. Add its name to the `selection` check at the start of `prosecco`.
 3. Add a branch for it in the `SELECTION` step.
 
 ---
