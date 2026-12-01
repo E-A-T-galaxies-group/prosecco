@@ -147,6 +147,48 @@ def _report_variance(variance_ratio, n_used, prefix, log):
             f'(cumulative {approx_cumulative}{cumulative[i]:.2%})  [{status}]')
 
 
+def pc_equations(pca, value_columns, dims=(1, 2), prefix='PC', decimals=4):
+    '''
+    Equations of principal components as linear combinations of the input variables.
+
+    scikit-learn's PCA subtracts the mean of each variable before projecting, so each component is
+    ``PCk = sum_j c_kj * (x_j - mean_j)``. The means are folded into a constant term, so the
+    equation can be applied directly to the input values:
+    ``PCk = c_k1*(x_1) + c_k2*(x_2) + ... + constant``.
+
+    Parameters
+    ----------
+    pca : sklearn.decomposition.PCA
+        A fitted PCA.
+    value_columns : list of str
+        Names of the input variables, in the order the PCA was fitted with.
+    dims : sequence of int, default (1, 2)
+        Components to write (1 = the first component).
+    prefix : str, default 'PC'
+        Name of the components ('PC', 'MLPC', ...).
+    decimals : int, default 4
+        Number of decimals of the coefficients.
+
+    Returns
+    -------
+    list of str
+        One line per component, e.g. ``'PC1: 0.4521*(u-g) - 0.3012*(g-r) + 1.2345'``.
+    '''
+    lines = []
+    for d in dims:
+        coefficients = pca.components_[d - 1]
+        constant = -float(np.dot(coefficients, pca.mean_))
+        terms = []
+        for k, (c, name) in enumerate(zip(coefficients, value_columns)):
+            sign = '-' if c < 0 else '+'
+            value = f'{abs(c):.{decimals}f}*({name})'
+            terms.append(('-' + value if sign == '-' else value) if k == 0 else f' {sign} {value}')
+        sign = '-' if constant < 0 else '+'
+        terms.append(f' {sign} {abs(constant):.{decimals}f}')
+        lines.append(f'{prefix}{d}: ' + ''.join(terms))
+    return lines
+
+
 # PLOTS
 
 def plot_cumulative_variance(variance_ratio, n_used=None, thresholds=(0.95, 0.99),
@@ -506,6 +548,9 @@ def prosecco(
         projection_coverage=0.9,
         projection_xlim=None,
         projection_ylim=None,
+        # equations
+        save_equations=False,
+        equations_file=None,
         # run
         random_state=None,
         verbose=True):
@@ -531,8 +576,6 @@ def prosecco(
         which uses them; optional for PCA and UMAP, which do not. When given, they are checked and
         their missing values are imputed together with the values.
 
-    Input catalogue
-
     ref_column : str, default 'ref'
         Column flagging the reference (training) sample.
     ref_tag : int, default 1
@@ -543,8 +586,6 @@ def prosecco(
         Value used for missing data in the csv files: read as missing (pandas na_values) and written
         for missing cells when saving (pandas na_rep). Only used when the input is a file name.
 
-    Missing values
-
     max_missing : int, default 0
         Maximum number of missing values allowed in `value_columns` for a single object.
         Objects with more are removed; for the others, missing values (and uncertainties, when
@@ -553,8 +594,6 @@ def prosecco(
         Note: Even though the code includes a data imputation tool, we recommend performing data
         imputation before running the code, as it may negatively impact the code's overall performance
         when dealing with a large number of columns.
-
-    Auxiliary space (dimensionality reduction)
 
     method : {'PCA', 'MLPCA', 'UMAP'}, default 'PCA'
         Dimensionality reduction tool.
@@ -579,8 +618,6 @@ def prosecco(
         UMAP only. Minimum distance between objects in the UMAP space.
     metric_umap : str, default 'euclidean'
         UMAP only. Distance used by UMAP in the space of `value_columns`.
-
-    Selection
 
     selection : {'matching'}, default 'matching'
         Selection method applied in the projected space. Each selection method gives one weight
@@ -609,8 +646,6 @@ def prosecco(
     weight_cut : float, default 1
         Untagged objects with a selection weight above this value are labelled `label_result_name`.
 
-    Output
-
     label_column : str, default 'labels'
         Name of the output column with the labels. It must not already exist in the
         catalogue, so no column is overwritten.
@@ -627,25 +662,10 @@ def prosecco(
         input file name with an '_output' suffix is used ('<catalogue_name>.csv' -> '<catalogue_name>_output.csv');
         when the input is a DataFrame there is no file name to derive it from, so `output_catalogue` must be given.
 
-    Plot
-
-    Every run makes two plots:
-
-    - the cumulative explained variance of the principal components, with grey reference lines
-      at 95% and 99% and the number of dimensions used marked in red. A red dotted line shows
-      the run's own choice: the `explained_variance` given, when it is not 95% or 99%; or, with
-      `n_dims`, the variance those dimensions reach, rounded to an integer percentage (when that
-      is 95% or 99%, the existing line's label says so instead). With MLPCA the components are
-      those of the de-noised data; with UMAP they are the PCs of the values (whose number sets
-      the UMAP dimensions).
-    - the projection and selection: two dimensions of the auxiliary space (`projection_dims`),
-      with the catalogue sources in silver, the candidates as red triangles and the confirmed
-      objects as black stars, zoomed on the central 90% of the sample (`projection_coverage`) and widened
-      so that every candidate is inside.
-
     show_plot : bool, default True
         If True, the plots are shown on screen (matplotlib.pyplot.show, once, at the end of the
-        run); set it to False to hide them.
+        run); set it to False to hide them. With show_plot=False and save_plot=False no plot is
+        made (and matplotlib is not needed). See Notes for what the plots show.
     save_plot : bool, default False
         If True, the plots are written to disk.
     variance_plot_file : str or None, default None
@@ -673,9 +693,18 @@ def prosecco(
         Fixed limits of the projection plot axes, e.g. (-4, 4); they replace the
         `projection_coverage` limits of that axis and are kept as given, even if some candidates
         fall outside (their number is printed).
-    With show_plot=False and save_plot=False no plot is made (and matplotlib is not needed).
 
-    Run
+    save_equations : bool, default False
+        PCA and MLPCA only. Every run prints the equations of the two components shown in the
+        projection plot (`projection_dims`, PC1 and PC2 by default) as linear combinations of
+        the input variables, e.g. ``PC1: 0.4521*(u-g) - 0.3012*(g-r) + 1.2345``. If True, they
+        are also written to a text file, one line per component. With MLPCA the equations apply
+        to the de-noised values. UMAP is non-linear, so it has no equations.
+    equations_file : str or None, default None
+        Name of the equations file (giving a name also turns `save_equations` on). If None, the
+        input file name with a '_PC_equations' suffix is used
+        ('<catalogue_name>.csv' -> '<catalogue_name>_PC_equations.txt', or '_MLPC_equations.txt'
+        for MLPCA); when the input is a DataFrame, `equations_file` must be given.
 
     random_state : int or None, default None
         Seed for UMAP and the matching, for reproducible results.
@@ -699,13 +728,14 @@ def prosecco(
         `value_columns`; if distance='euclidean' is used with a `method_matching` other than
         'nearest'; if a column created by the function already exists in the catalogue; or if
         `save` is True for a DataFrame input without `output_catalogue`, or `save_plot` is
-        True for it without both plot file names; if `projection_dims` is not two different
+        True for it without both plot file names, or `save_equations` is True for it without
+        `equations_file`; if `projection_dims` is not two different
         positive integers within the dimensions of the auxiliary space.
     KeyError
         If `value_columns`, `error_columns` or `ref_column` are not in the catalogue.
     TypeError
         If `input_catalogue` is neither a file name nor a DataFrame, or `output_catalogue` or
-        a plot file is not a file name; or if a parameter after `error_columns` is given by position.
+        a plot or equations file is not a file name; or if a parameter after `error_columns` is given by position.
     RuntimeError
         If MLPCA does not converge.
     ImportError
@@ -714,6 +744,20 @@ def prosecco(
 
     Notes
     -----
+    Every run makes two plots:
+
+    - the cumulative explained variance of the principal components, with grey reference lines
+      at 95% and 99% and the number of dimensions used marked in red. A red dotted line shows
+      the run's own choice: the `explained_variance` given, when it is not 95% or 99%; or, with
+      `n_dims`, the variance those dimensions reach, rounded to an integer percentage (when that
+      is 95% or 99%, the existing line's label says so instead). With MLPCA the components are
+      those of the de-noised data; with UMAP they are the PCs of the values (whose number sets
+      the UMAP dimensions).
+    - the projection and selection: two dimensions of the auxiliary space (`projection_dims`),
+      with the catalogue sources in silver, the candidates as red triangles and the confirmed
+      objects as black stars, zoomed on the central 90% of the sample (`projection_coverage`) and widened
+      so that every candidate is inside.
+
     Please cite the methods used in a run (see the module docstring, ``help(prosecco)``):
     MatchIt for the matching, plus the paper of the dimensionality reduction (MLPCA or UMAP)
     and of MissForest when imputation was used.
@@ -821,6 +865,18 @@ def prosecco(
             i, j = projection_dims
             projection_plot_file = f'{root}_{dim_prefix}{i}_vs_{dim_prefix}{j}.pdf'
 
+    # equations file name: giving one turns save_equations on; the default comes from the input name
+    if equations_file is not None:
+        if not isinstance(equations_file, (str, os.PathLike)):
+            raise TypeError(f"equations_file must be a file name or None, not {type(equations_file).__name__}")
+        save_equations = True
+    elif save_equations:
+        if isinstance(input_catalogue, pd.DataFrame):
+            raise ValueError("the input is a DataFrame, so there is no file name to derive the equations "
+                             "file name from: pass equations_file='name.txt'")
+        root = os.path.splitext(os.fspath(input_catalogue))[0]
+        equations_file = f'{root}_{dim_prefix}_equations.txt'
+
     value_columns = list(value_columns)
     error_columns = [] if error_columns is None else list(error_columns)
     if error_columns and len(value_columns) != len(error_columns):
@@ -925,6 +981,34 @@ def prosecco(
         raise ValueError(f"the columns {clashes} already exist in the catalogue and would be overwritten: "
                          "rename them in the catalogue")
 
+    # EQUATIONS
+    # the components shown in the projection plot, as linear combinations of the input variables
+    if method in ('PCA', 'MLPCA'):
+        if max(projection_dims) > pca.components_.shape[0]:
+            raise ValueError(f"projection_dims={projection_dims} asks for dimension {max(projection_dims)}, "
+                             f"but the auxiliary space has {pca.components_.shape[0]}")
+        equations = pc_equations(pca, value_columns, dims=projection_dims, prefix=dim_prefix)
+        kind = 'ML principal components' if method == 'MLPCA' else 'principal components'
+        if projection_dims == (1, 2):
+            which = f'the first two {kind} of the {n_dims_used} used'
+        else:
+            which = (f'{dim_prefix}{projection_dims[0]} and {dim_prefix}{projection_dims[1]}, '
+                     f'of the {n_dims_used} {kind} used')
+        note = ', applied to the de-noised values' if method == 'MLPCA' else ''
+        log(f'\nPrinting the equations of {which}, from the input variables{note}:')
+        for line in equations:
+            log(f'  {line}')
+        if save_equations:
+            log(f'Writing the equations to {equations_file}')
+            with open(equations_file, 'w') as f:
+                f.write('\n'.join(equations) + '\n')
+        else:
+            log("The equations were not saved: to save them as a .txt file, set save_equations=True "
+                "(or give a name with equations_file='name.txt')")
+        log('')
+    elif save_equations:
+        log('UMAP is non-linear, so its dimensions have no equations: no equations file written')
+
     # VARIANCE PLOT
     # cumulative explained variance of the principal components, with the dimensions used marked
     # (shown at the end of the run, together with the projection plot)
@@ -992,6 +1076,10 @@ def prosecco(
                 candidate_label=label_result_name if label_result_name.endswith('s') else label_result_name + 's',
                 coverage=projection_coverage, xlim=projection_xlim, ylim=projection_ylim,
                 filename=projection_plot_file if save_plot else None, show=False, log=log)
+
+        if not save_plot:
+            log("\nThe plots were not saved: to save them as .pdf files, set save_plot=True "
+                "(or give names with variance_plot_file='name.pdf' and projection_plot_file='name.pdf')")
 
         if show_plot:
             plt.show()
