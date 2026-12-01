@@ -17,4 +17,8 @@ sphinx:
 # Python packages needed to build the documentation
 python:
   install:
+    # PROSECCO itself, with its dependencies, from pyproject.toml
+    - method: pip
+      path: .
+    # Sphinx and its extensions
     - requirements: docs/requirements.txt
