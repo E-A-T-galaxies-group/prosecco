@@ -286,8 +286,8 @@ Only `input_catalogue`, `value_columns` and `error_columns` can be given by posi
 | Parameter | Default | Description |
 |---|---|---|
 | `method` | `'PCA'` | `'PCA'`, `'MLPCA'` or `'UMAP'`. |
-| `explained_variance` | `None` (99%) | Target cumulative explained variance. `0.99` and `99` both mean 99%. |
-| `n_dims` | `None` | Fixed number of dimensions, from 1 to `len(value_columns)`. Give either this or `explained_variance`, not both. |
+| `explained_variance` | `None` (99%) | Target cumulative explained variance. `0.99` and `99` both mean 99%. UMAP has no explained variance of its own: the variance is computed with a PCA of the same values, and the number of PCs needed to reach it becomes the number of UMAP dimensions. The run prints a note saying so. |
+| `n_dims` | `None` | Fixed number of dimensions, from 1 to `len(value_columns)`. Give either this or `explained_variance`, not both. With UMAP, this sets the number of dimensions directly, without depending on a PCA. |
 | `n_neighbors` | `50` | UMAP only. Small values keep fine local detail. Large values keep the large-scale structure. |
 | `min_dist` | `0.1` | UMAP only. Minimum distance between points in the embedding. |
 | `metric_umap` | `'euclidean'` | UMAP only. Distance metric in the input space. |
