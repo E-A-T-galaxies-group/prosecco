@@ -1,9 +1,8 @@
-```{include} ../README.md
-```
+.. include:: ../README.md
+   :parser: myst_parser.sphinx_
 
-```{toctree}
-:hidden:
-:maxdepth: 2
+.. toctree::
+   :hidden:
+   :maxdepth: 2
 
-api
-```
+   api
