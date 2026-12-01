@@ -355,17 +355,6 @@ def plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2',
     if ylim is not None:
         ax.set_ylim(*ylim)
 
-    if log is not None and (xlim is not None or ylim is not None):
-        inside = np.ones(len(x), dtype=bool)
-        if xlim is not None:
-            inside &= (x >= xlim[0]) & (x <= xlim[1])
-        if ylim is not None:
-            inside &= (y >= ylim[0]) & (y <= ylim[1])
-        log(f'Projection plot limits: {xlabel} {ax.get_xlim()[0]:.3g} to {ax.get_xlim()[1]:.3g}, '
-            f'{ylabel} {ax.get_ylim()[0]:.3g} to {ax.get_ylim()[1]:.3g}; outside them: '
-            f'{(~inside).sum()} of {len(x)} objects, {(~inside & is_candidate).sum()} of '
-            f'{is_candidate.sum()} candidates, {(~inside & is_ref).sum()} of {is_ref.sum()} confirmed')
-
     ax.set_xlabel(xlabel, size=15)
     ax.set_ylabel(ylabel, size=15)
     ax.tick_params(axis='both', which='both', direction='in', top=True, bottom=True,
@@ -378,6 +367,17 @@ def plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2',
         fig.savefig(filename, dpi=300, bbox_inches='tight')
     if show:
         plt.show()
+
+    if log is not None and (xlim is not None or ylim is not None):
+        inside = np.ones(len(x), dtype=bool)
+        if xlim is not None:
+            inside &= (x >= xlim[0]) & (x <= xlim[1])
+        if ylim is not None:
+            inside &= (y >= ylim[0]) & (y <= ylim[1])
+        log(f'Projection plot limits: {xlabel} {ax.get_xlim()[0]:.3g} to {ax.get_xlim()[1]:.3g}, '
+            f'{ylabel} {ax.get_ylim()[0]:.3g} to {ax.get_ylim()[1]:.3g}; outside them: '
+            f'{(~inside).sum()} of {len(x)} objects, {(~inside & is_candidate).sum()} of '
+            f'{is_candidate.sum()} candidates, {(~inside & is_ref).sum()} of {is_ref.sum()} confirmed\n\n')
 
     return fig, ax
 
@@ -983,7 +983,7 @@ def prosecco(
                                  f"but the auxiliary space has {projected.shape[1]}")
         else:
             if save_plot:
-                log(f'Writing the projection plot to {projection_plot_file}')
+                log(f'\n\nWriting the projection plot to {projection_plot_file}')
             projection_fig, _ = plot_projection(
                 projected[:, i - 1], projected[:, j - 1], is_ref, is_candidate,
                 xlabel=dim_names[i - 1], ylabel=dim_names[j - 1],
@@ -1012,8 +1012,8 @@ def prosecco(
     result[label_column] = labels
 
     if save:
-        log(f'Writing output to {output_catalogue}')
+        log(f'\n\nWriting output to {output_catalogue}')
         result.to_csv(output_catalogue, sep=separator, na_rep='' if na_flag is None else na_flag, index=False)
 
-    log('Finished!')
+    log('\nFinished!')
     return result
