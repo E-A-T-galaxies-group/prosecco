@@ -1,14 +1,3 @@
-# PROSECCO dependencies
-# Install with:  pip install -r requirements.txt
-
-# core
-numpy
-pandas
-scipy
-scikit-learn
-matplotlib        # cumulative explained variance and projection plots
-pymatchit         # statistical matching (distances other than 'euclidean')
-
-# needed only by some options (imported only when used)
-umap-learn        # method='UMAP'
-missforest        # imputation of missing values (max_missing > 0)
+sphinx
+sphinx-rtd-theme
+-e .
