@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prosecco"
+dynamic = ["version"]   # read from __version__ in prosecco.py
+description = "PROjection and SElection of Cluster Candidates and Outliers: selection of extragalactic globular cluster candidates from multi-band photometry"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Rafael S. de Souza" },
+    { name = "Nicholas Schweder-Souza" },
+    { name = "Pedro dos Santos-Lopes" },
+]
+keywords = ["astronomy", "globular clusters", "photometry", "PCA", "UMAP", "matching"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+
+# all installed with `pip install prosecco`
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "matplotlib",
+    "umap-learn",   # method='UMAP'
+    "missforest",   # imputation of missing values (max_missing > 0)
+    "lightgbm",     # needed by missforest, which does not declare it itself
+]
+
+[project.urls]
+Repository = "https://github.com/E-A-T-galaxies-group/prosecco"
+Documentation = "https://prosecco.readthedocs.io"
+
+[tool.setuptools]
+py-modules = ["prosecco"]       # a single module, prosecco.py, at the repository root
+
+[tool.setuptools.dynamic]
+version = { attr = "prosecco.__version__" }
