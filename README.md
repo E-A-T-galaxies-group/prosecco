@@ -30,13 +30,29 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
 pip install prosecco
 ```
 
-This also installs the required dependencies: numpy, pandas, scipy, scikit-learn, matplotlib and pymatchit.
+### Dependencies
 
-**Optional**, needed only by some features
+| Package | Used for |
+|---|---|
+| `numpy` | arrays and numerical work |
+| `pandas` | reading, handling and writing the catalogue |
+| `scipy` | the SVD inside MLPCA |
+| `scikit-learn` | PCA and the nearest-neighbour (euclidean) matching |
+| `matplotlib` | the cumulative explained variance and projection plots |
+| `pymatchit` | matching with distances other than `'euclidean'` |
+| `umap-learn` | `method='UMAP'` (only imported when used) |
+| `missforest` | imputing missing values, when `max_missing > 0` (only imported when used) |
+
+To install all of them at once, use the `requirements.txt` file in this repository:
 
 ```bash
-pip install umap-learn     # method='UMAP'
-pip install missforest     # imputation, when the catalogue has missing values
+pip install -r requirements.txt
+```
+
+Or install them by name:
+
+```bash
+pip install numpy pandas scipy scikit-learn matplotlib pymatchit umap-learn missforest
 ```
 
 ---
@@ -328,9 +344,136 @@ A selection method is a function that takes the projected coordinates `X`, the d
 
 ## Citing
 
-If you use PROSECCO, please also cite the methods used in your run:
+If you use PROSECCO, please also cite the methods and software it relies on.
 
-- **MatchIt**, for the matching: Ho, Imai, King & Stuart (2011), *Journal of Statistical Software*, 42(8).
-- **MLPCA**, when `method='MLPCA'`: Wentzell et al. (1997), *Journal of Chemometrics*, 11, 339.
-- **UMAP**, when `method='UMAP'`: McInnes, Healy & Melville (2018), arXiv:1802.03426.
-- **MissForest**, when missing values were imputed: Stekhoven & Bühlmann (2012), *Bioinformatics*, 28(1), 112.
+### Methods
+
+Cite these according to the options used in your run:
+
+- **MatchIt**, for the matching: Ho, D. E., Imai, K., King, G. & Stuart, E. A. (2011). MatchIt: Nonparametric Preprocessing for Parametric Causal Inference. *Journal of Statistical Software*, 42(8), 1–28. doi:10.18637/jss.v042.i08
+- **MLPCA**, when `method='MLPCA'`: Wentzell, P. D., Andrews, D. T., Hamilton, D. C., Faber, K. & Kowalski, B. R. (1997). Maximum likelihood principal component analysis. *Journal of Chemometrics*, 11(4), 339–366. doi:10.1002/(SICI)1099-128X(199707)11:4<339::AID-CEM476>3.0.CO;2-L
+- **UMAP**, when `method='UMAP'`:
+  - McInnes, L., Healy, J. & Melville, J. (2018). UMAP: Uniform Manifold Approximation and Projection for Dimension Reduction. arXiv:1802.03426
+  - McInnes, L., Healy, J., Saul, N. & Großberger, L. (2018). UMAP: Uniform Manifold Approximation and Projection. *Journal of Open Source Software*, 3(29), 861. doi:10.21105/joss.00861
+- **MissForest**, when missing values were imputed: Stekhoven, D. J. & Bühlmann, P. (2012). MissForest—non-parametric missing value imputation for mixed-type data. *Bioinformatics*, 28(1), 112–118. doi:10.1093/bioinformatics/btr597
+
+### Software
+
+Cite these for every run:
+
+- **NumPy**: Harris, C. R. et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362. doi:10.1038/s41586-020-2649-2
+- **pandas**: McKinney, W. (2010). Data Structures for Statistical Computing in Python. *Proceedings of the 9th Python in Science Conference*, 56–61. doi:10.25080/Majora-92bf1922-00a
+- **SciPy**: Virtanen, P. et al. (2020). SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. *Nature Methods*, 17, 261–272. doi:10.1038/s41592-019-0686-2
+- **scikit-learn**: Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+- **Matplotlib**: Hunter, J. D. (2007). Matplotlib: A 2D Graphics Environment. *Computing in Science & Engineering*, 9(3), 90–95. doi:10.1109/MCSE.2007.55
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@article{MatchIt2011,
+  author  = {Ho, Daniel E. and Imai, Kosuke and King, Gary and Stuart, Elizabeth A.},
+  title   = {{MatchIt}: Nonparametric Preprocessing for Parametric Causal Inference},
+  journal = {Journal of Statistical Software},
+  year    = {2011},
+  volume  = {42},
+  number  = {8},
+  pages   = {1--28},
+  doi     = {10.18637/jss.v042.i08}
+}
+
+@article{MLPCA1997,
+  author  = {Wentzell, Peter D. and Andrews, Darren T. and Hamilton, David C. and Faber, Klaas and Kowalski, Bruce R.},
+  title   = {Maximum likelihood principal component analysis},
+  journal = {Journal of Chemometrics},
+  year    = {1997},
+  volume  = {11},
+  number  = {4},
+  pages   = {339--366},
+  doi     = {10.1002/(SICI)1099-128X(199707)11:4<339::AID-CEM476>3.0.CO;2-L}
+}
+
+@article{UMAP2018arxiv,
+  author  = {McInnes, Leland and Healy, John and Melville, James},
+  title   = {{UMAP}: Uniform Manifold Approximation and Projection for Dimension Reduction},
+  journal = {arXiv e-prints},
+  year    = {2018},
+  eprint  = {1802.03426},
+  archivePrefix = {arXiv}
+}
+
+@article{UMAP2018joss,
+  author  = {McInnes, Leland and Healy, John and Saul, Nathaniel and Gro{\ss}berger, Lukas},
+  title   = {{UMAP}: Uniform Manifold Approximation and Projection},
+  journal = {Journal of Open Source Software},
+  year    = {2018},
+  volume  = {3},
+  number  = {29},
+  pages   = {861},
+  doi     = {10.21105/joss.00861}
+}
+
+@article{MissForest2012,
+  author  = {Stekhoven, Daniel J. and B{\"u}hlmann, Peter},
+  title   = {{MissForest}---non-parametric missing value imputation for mixed-type data},
+  journal = {Bioinformatics},
+  year    = {2012},
+  volume  = {28},
+  number  = {1},
+  pages   = {112--118},
+  doi     = {10.1093/bioinformatics/btr597}
+}
+
+@article{NumPy2020,
+  author  = {Harris, Charles R. and others},
+  title   = {Array programming with {NumPy}},
+  journal = {Nature},
+  year    = {2020},
+  volume  = {585},
+  pages   = {357--362},
+  doi     = {10.1038/s41586-020-2649-2}
+}
+
+@inproceedings{pandas2010,
+  author    = {McKinney, Wes},
+  title     = {Data Structures for Statistical Computing in {Python}},
+  booktitle = {Proceedings of the 9th Python in Science Conference},
+  year      = {2010},
+  pages     = {56--61},
+  doi       = {10.25080/Majora-92bf1922-00a}
+}
+
+@article{SciPy2020,
+  author  = {Virtanen, Pauli and others},
+  title   = {{SciPy} 1.0: Fundamental Algorithms for Scientific Computing in {Python}},
+  journal = {Nature Methods},
+  year    = {2020},
+  volume  = {17},
+  pages   = {261--272},
+  doi     = {10.1038/s41592-019-0686-2}
+}
+
+@article{scikit-learn2011,
+  author  = {Pedregosa, Fabian and others},
+  title   = {Scikit-learn: Machine Learning in {Python}},
+  journal = {Journal of Machine Learning Research},
+  year    = {2011},
+  volume  = {12},
+  pages   = {2825--2830}
+}
+
+@article{Matplotlib2007,
+  author  = {Hunter, John D.},
+  title   = {Matplotlib: A {2D} Graphics Environment},
+  journal = {Computing in Science \& Engineering},
+  year    = {2007},
+  volume  = {9},
+  number  = {3},
+  pages   = {90--95},
+  doi     = {10.1109/MCSE.2007.55}
+}
+```
+
+</details>
+
+The `pymatchit` and `missforest` Python packages implement the methods above. If their authors ask to be cited too, see their repositories.
