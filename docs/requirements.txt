@@ -1,3 +1,4 @@
-sphinx
-sphinx-rtd-theme
--e .
+# packages needed to build the documentation (not to run PROSECCO)
+sphinx>=7
+sphinx-rtd-theme>=2
+myst-parser>=2
