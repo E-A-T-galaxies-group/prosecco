@@ -37,7 +37,8 @@ Repository = "https://github.com/E-A-T-galaxies-group/prosecco"
 Documentation = "https://prosecco.readthedocs.io"
 
 [tool.setuptools]
-py-modules = ["prosecco"]       # a single module, prosecco.py, at the repository root
+package-dir = { "" = "src" }    # the code is in src/
+py-modules = ["prosecco"]       # a single module, src/prosecco.py
 
 [tool.setuptools.dynamic]
 version = { attr = "prosecco.__version__" }
