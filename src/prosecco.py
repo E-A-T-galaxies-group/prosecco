@@ -130,7 +130,7 @@ def _choose_n_dims(variance_ratio, n_dims, explained_variance, prefix, log):
             'of the explained variance:')
     else:
         n_used = _n_components_for_variance(variance_ratio, explained_variance)
-        log(f'{n_used} {prefix}s reach {explained_variance:.0%} of the explained variance:')
+        log(f'{n_used} {prefix}s reach {explained_variance*100:g}% of the explained variance:')
     _report_variance(variance_ratio, n_used, prefix, log)
     return n_used
 
@@ -419,7 +419,7 @@ def plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2',
         log(f'Projection plot limits: {xlabel} {ax.get_xlim()[0]:.3g} to {ax.get_xlim()[1]:.3g}, '
             f'{ylabel} {ax.get_ylim()[0]:.3g} to {ax.get_ylim()[1]:.3g}; outside them: '
             f'{(~inside).sum()} of {len(x)} objects, {(~inside & is_candidate).sum()} of '
-            f'{is_candidate.sum()} candidates, {(~inside & is_ref).sum()} of {is_ref.sum()} confirmed\n\n')
+            f'{is_candidate.sum()} candidates, {(~inside & is_ref).sum()} of {is_ref.sum()} confirmed')
 
     return fig, ax
 
@@ -961,8 +961,13 @@ def prosecco(
             log(f'{n_dims_used} UMAP dimensions used (set with n_dims)')
         else:
             # UMAP has no explained variance: its number of dimensions is taken from a PCA of the same data
+            log(f'UMAP has no explained variance: the {explained_variance*100:g}% explained variance is '
+                'computed with a PCA of the same values, and the number of PCs needed to reach it '
+                'is used as the number of UMAP dimensions.')
             variance_ratio = PCA().fit(X_values).explained_variance_ratio_
             n_dims_used = _choose_n_dims(variance_ratio, None, explained_variance, 'PC', log)
+            log(f'To set the number of UMAP dimensions directly, without depending on the PCA, use '
+                f'n_dims instead (n_dims={n_dims_used} gives the same {n_dims_used} dimensions as this run).')
 
         log(f'Computing {n_dims_used}-dimensional UMAP space')
         umap_model = umap.UMAP(n_neighbors=n_neighbors, min_dist=min_dist, n_components=n_dims_used,
@@ -995,7 +1000,7 @@ def prosecco(
             which = (f'{dim_prefix}{projection_dims[0]} and {dim_prefix}{projection_dims[1]}, '
                      f'of the {n_dims_used} {kind} used')
         note = ', applied to the de-noised values' if method == 'MLPCA' else ''
-        log(f'\nPrinting the equations of {which}, from the input variables{note}:')
+        log(f'Printing the equations of {which}, from the input variables{note}:')
         for line in equations:
             log(f'  {line}')
         if save_equations:
@@ -1067,7 +1072,7 @@ def prosecco(
                                  f"but the auxiliary space has {projected.shape[1]}")
         else:
             if save_plot:
-                log(f'\n\nWriting the projection plot to {projection_plot_file}')
+                log(f'Writing the projection plot to {projection_plot_file}')
             projection_fig, _ = plot_projection(
                 projected[:, i - 1], projected[:, j - 1], is_ref, is_candidate,
                 xlabel=dim_names[i - 1], ylabel=dim_names[j - 1],
@@ -1078,7 +1083,7 @@ def prosecco(
                 filename=projection_plot_file if save_plot else None, show=False, log=log)
 
         if not save_plot:
-            log("\nThe plots were not saved: to save them as .pdf files, set save_plot=True "
+            log("The plots were not saved: to save them as .pdf files, set save_plot=True "
                 "(or give names with variance_plot_file='name.pdf' and projection_plot_file='name.pdf')")
 
         if show_plot:
@@ -1100,8 +1105,8 @@ def prosecco(
     result[label_column] = labels
 
     if save:
-        log(f'\n\nWriting output to {output_catalogue}')
+        log(f'Writing output to {output_catalogue}')
         result.to_csv(output_catalogue, sep=separator, na_rep='' if na_flag is None else na_flag, index=False)
 
-    log('\nFinished!')
+    log('Finished!')
     return result
