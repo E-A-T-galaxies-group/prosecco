@@ -6,6 +6,8 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
 
 **Authors:** Rafael S. de Souza, Nicholas Schweder-Souza and Pedro dos Santos-Lopes
 
+**Documentation:** https://prosecco.readthedocs.io · **Source code:** https://github.com/E-A-T-galaxies-group/prosecco
+
 ---
 
 ## How it works
@@ -31,6 +33,18 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
 pip install prosecco
 ```
 
+This installs PROSECCO and all its dependencies.
+
+To install the latest version from GitHub instead:
+
+```bash
+git clone https://github.com/E-A-T-galaxies-group/prosecco.git
+cd prosecco
+pip install .
+```
+
+`pip install .` reads `pyproject.toml` and installs the same dependencies.
+
 ### Dependencies
 
 | Package | Used for |
@@ -40,15 +54,18 @@ pip install prosecco
 | `scipy` | the SVD inside MLPCA |
 | `scikit-learn` | PCA and the nearest-neighbour (euclidean) matching |
 | `matplotlib` | the cumulative explained variance and projection plots |
-| `pymatchit` | matching with distances other than `'euclidean'` |
-| `umap-learn` | `method='UMAP'` (only imported when used) |
-| `missforest` | imputing missing values, when `max_missing > 0` (only imported when used) |
+| `umap-learn` | `method='UMAP'` |
+| `missforest` | imputing missing values, when `max_missing > 0` |
+| `lightgbm` | needed by `missforest`, which does not install it itself |
+| `pymatchit` | matching with distances other than the default `'euclidean'`; not installed automatically (see below) |
 
 To install them by name, use:
 
 ```bash
-pip install numpy pandas scipy scikit-learn matplotlib pymatchit umap-learn missforest
+pip install numpy pandas scipy scikit-learn matplotlib umap-learn missforest lightgbm
 ```
+
+**pymatchit** is only needed for matching distances other than the default `'euclidean'`, such as `distance='glm'`. It must be the Python port of R's MatchIt. The package called `pymatchit` on PyPI is an unrelated URL router, so `pip install pymatchit` does not provide it.
 
 ---
 
@@ -292,7 +309,7 @@ Only `input_catalogue`, `value_columns` and `error_columns` can be given by posi
 |---|---|---|
 | `selection` | `'matching'` | Selection method. Only statistical matching is available for now. |
 | `method_matching` | `'nearest'` | Matching method, as in MatchIt. |
-| `distance` | `'euclidean'` | Matching distance. `'euclidean'` is done inside PROSECCO and works only with `'nearest'`. Any other value (for example `'glm'`, `'logit'` or `'probit'`) is passed to `pymatchit`. |
+| `distance` | `'euclidean'` | Matching distance. `'euclidean'` is done inside PROSECCO and works only with `'nearest'`. Any other value (for example `'glm'`, `'logit'` or `'probit'`) is passed to `pymatchit`, which must be installed separately (see Installation). |
 | `discard` | `'none'` | Common-support discarding, as in MatchIt. It is ignored with the euclidean distance. |
 | `ratio` | `50` | Number of untagged objects matched to each reference object. |
 | `replace` | `True` | If `True`, one untagged object can be matched to several reference objects. |
@@ -371,7 +388,7 @@ Files written, when asked for:
 | `KeyError` | A value, error or reference column is missing from the catalogue. |
 | `TypeError` | An input, output, plot or equations file of the wrong type, or a keyword-only parameter given by position. |
 | `RuntimeError` | MLPCA did not converge within `max_iter`. |
-| `ImportError` | `umap-learn` or `missforest` is needed but not installed. |
+| `ImportError` | `umap-learn`, `missforest` or `pymatchit` is needed but not installed. |
 
 ---
 
@@ -391,6 +408,36 @@ A selection method is a function that takes the projected coordinates `X`, the d
 - `plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2', ref_label='Confirmed', candidate_label='Candidates', sample_label='Catalogue Sources', coverage=0.9, xlim=None, ylim=None, filename=None, show=True, log=None)`: plots the sample, the candidates and the confirmed objects, and returns `fig, ax`.
 - `pc_equations(pca, value_columns, dims=(1, 2), prefix='PC', decimals=4)`: writes the equations of the components of a fitted scikit-learn PCA as combinations of the input variables, and returns them as a list of lines.
 - `MLPCA(X, Xsd, p, max_iter=1e5, log=print)`: maximum-likelihood PCA. It returns `U, S, V`, and `U @ S @ V` is the de-noised data. You can use it on its own.
+
+---
+
+## Documentation
+
+The documentation is at https://prosecco.readthedocs.io. It has this README as its home page and an API reference built from the docstrings. Read the Docs rebuilds it each time the repository changes.
+
+To build it on your own computer:
+
+```bash
+pip install . -r docs/requirements.txt
+sphinx-build -b html docs docs/_build/html
+```
+
+Then open `docs/_build/html/index.html`. Note that `docs/requirements.txt` lists only the packages needed to build the documentation (Sphinx and its extensions), not PROSECCO's dependencies.
+
+---
+
+## Repository layout
+
+| File | Contents |
+|---|---|
+| `prosecco.py` | the code: the `prosecco` function, the plot and equation functions, and MLPCA |
+| `pyproject.toml` | package information and dependencies, used by `pip install` |
+| `README.md` | this file, also the home page of the documentation |
+| `.readthedocs.yaml` | Read the Docs settings: installs the package and `docs/requirements.txt`, then builds `docs/` |
+| `docs/conf.py` | Sphinx settings |
+| `docs/index.md` | home page of the documentation (includes this README) |
+| `docs/api.rst` | API reference page, built from the docstrings |
+| `docs/requirements.txt` | packages needed to build the documentation |
 
 ---
 
