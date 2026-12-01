@@ -17,9 +17,10 @@ PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-ban
    - **MLPCA**: maximum-likelihood PCA. It uses the uncertainties to remove noise from the data, then runs a PCA on the cleaned data.
    - **UMAP**: a non-linear embedding.
 4. **Choose the dimensions.** You can set a fixed number with `n_dims`. Otherwise PROSECCO uses the fewest components that reach `explained_variance` (99% by default). For UMAP, the number of dimensions is the number of principal components a PCA of the same data needs to reach that variance.
-5. **Plot the variance.** PROSECCO shows a plot of the cumulative explained variance, with the number of dimensions used marked. You can hide it, and you can save it.
+5. **Plot the variance.** PROSECCO plots the cumulative explained variance, with the number of dimensions used marked.
 6. **Select.** Each untagged object is matched to the reference objects in the auxiliary space and gets a weight. Untagged objects with a weight above `weight_cut` are labelled as candidates.
-7. **Output.** The function returns the catalogue with the new coordinates, the weights and the labels. It can also save the result as a CSV and the plot as a PDF.
+7. **Plot the selection.** PROSECCO plots the sample, the candidates and the confirmed GCs in the first two dimensions. Both plots are shown by default, and you can hide or save them.
+8. **Output.** The function returns the catalogue with the new coordinates, the weights and the labels. It can also save the result as a CSV and the plots as PDFs.
 
 ---
 
@@ -50,7 +51,7 @@ catalogue = prosecco.prosecco(
     ['u-g', 'u-r', 'u-i', 'g-r', 'g-i', 'r-i'],
     save=True,                      # writes catalogue_output.csv
     save_plot=True,                 # writes catalogue_cumulative_explained_variance.pdf
-)                                   # the plot is also shown on screen
+)                                   # and catalogue_PC1_vs_PC2.pdf; both plots are also shown
 
 catalogue['labels'].value_counts()
 ```
@@ -97,9 +98,13 @@ result = prosecco.prosecco(df, values, output_catalogue='my_result.csv')
 
 ---
 
-## Cumulative explained variance plot
+## Plots
 
-Every run shows a plot of the cumulative explained variance of the principal components, which shows how many dimensions the selection needs. The plot has:
+Every run makes two plots, which are shown together at the end of the run.
+
+### 1. Cumulative explained variance
+
+This plot shows how many dimensions the selection needs. It has:
 
 - the cumulative explained variance of each component, drawn as black points joined by a line;
 - grey reference lines at 95% (dash-dot) and 99% (dashed);
@@ -116,40 +121,73 @@ The plot always shows the principal components, but what they are depends on the
 | `MLPCA` | the PCs of the de-noised data |
 | `UMAP` | the PCs of the values. Their number sets how many UMAP dimensions are used. |
 
-By default the plot is shown and not saved. Three options change that:
+### 2. Projection and selection
 
-- `show_plot=False` hides the plot.
-- `save_plot=True` saves it as `<catalogue_name>_cumulative_explained_variance.pdf`, in the same folder as the input catalogue.
-- `plot_file='name.pdf'` saves it under a name of your choice, which also turns on `save_plot`. The extension sets the format (`.pdf`, `.png`, …).
+This plot shows the result of the selection in two dimensions of the auxiliary space: `PC1` vs `PC2` by default, or `MLPC`/`UMAP` for the other methods. It has:
+
+- the catalogue sources as small silver points;
+- the selected candidates as red triangles;
+- the confirmed GCs as black stars.
+
+The legend uses your `label_result_name` (made plural, "Candidates") and `label_ref_name`.
+
+**Axis limits.** A few objects with extreme values can stretch the axes and squeeze the rest of the sample into a corner. To avoid that, each axis is centred on the sample median and covers 90% of the catalogue along that axis. The limits are set by the 90% quantile of the distances to the median, so the rarest values fall outside. **All the candidates are always plotted:** if any candidate falls outside those limits, the axis is widened to include it, plus a small margin. The run prints the limits and how many objects and confirmed GCs are left outside them. You can change this:
+
+- `projection_coverage=0.99` shows more of the sample. `projection_coverage=None` shows every object.
+- `projection_xlim=(-4, 4)` and `projection_ylim=(-1, 1)` fix the limits of an axis, and replace the coverage limits on that axis. Fixed limits are kept exactly as given, even if some candidates fall outside; the run prints how many.
+
+Since each axis keeps 90% on its own, the plotted region holds somewhat less than 90% of the objects.
+ Use `projection_dims` to plot other dimensions, for example `projection_dims=(1, 3)` for PC1 vs PC3. If UMAP has only one dimension (`n_dims=1`), this plot is skipped.
+
+### Showing and saving the plots
+
+By default both plots are shown and not saved. These options change that:
+
+- `show_plot=False` hides the plots.
+- `save_plot=True` saves both plots in the same folder as the input catalogue:
+  - `<catalogue_name>_cumulative_explained_variance.pdf`
+  - `<catalogue_name>_PC1_vs_PC2.pdf` (named after the dimensions plotted)
+- `variance_plot_file='name.pdf'` and `projection_plot_file='name.pdf'` save the plots under names of your choice. Giving either name also turns on `save_plot`, and the other plot keeps its default name. The extension sets the format (`.pdf`, `.png`, …).
 
 ```python
-# default: shown, not saved
+# default: both shown, not saved
 prosecco.prosecco('catalogue.csv', values)
 
-# hide it
+# hide them
 prosecco.prosecco('catalogue.csv', values, show_plot=False)
 
-# show it and save it as catalogue_cumulative_explained_variance.pdf
+# show them and save them with the default names
 prosecco.prosecco('catalogue.csv', values, save_plot=True)
 
-# save it under a name of your choice
-prosecco.prosecco('catalogue.csv', values, plot_file='figures/PCA_variance.png')
+# save them under names of your choice
+prosecco.prosecco('catalogue.csv', values,
+                  variance_plot_file='figures/PCA_variance.png',
+                  projection_plot_file='figures/PC1vsPC2.pdf')
 
-# save it without showing it, e.g. in a batch script
+# save them without showing them, e.g. in a batch script
 prosecco.prosecco('catalogue.csv', values, save_plot=True, show_plot=False)
 ```
 
-With a DataFrame as input there is no file name to build the default name from, so pass `plot_file` to save the plot. With `show_plot=False` and `save_plot=False`, no plot is made.
+With a DataFrame as input, there is no file name to build the default names from, so you must pass both file names to save the plots. With `show_plot=False` and `save_plot=False`, no plots are made.
 
-You can also draw the plot on its own from any explained variance ratios:
+### Drawing the plots on their own
+
+Both plots are also available as functions. For example, from a result returned by `prosecco`:
 
 ```python
 from sklearn.decomposition import PCA
-from prosecco import plot_cumulative_variance
+from prosecco import plot_cumulative_variance, plot_projection
 
 pca = PCA().fit(X)
 fig, ax = plot_cumulative_variance(pca.explained_variance_ratio_, n_used=9,
                                    filename='PCA_variance.pdf')
+
+fig, ax = plot_projection(result['PC1'], result['PC2'],
+                          is_ref=result['labels'] == 'Confirmed',
+                          is_candidate=result['labels'] == 'Candidate',
+                          ref_label='Confirmed (Côté 2003)',   # any legend label
+                          xlim=(-4, 4), ylim=(-1, 1),          # or coverage=0.95
+                          filename='PC1vsPC2.pdf')
 ```
 
 ---
@@ -210,16 +248,22 @@ Only `input_catalogue`, `value_columns` and `error_columns` can be given by posi
 | `label_column` | `'labels'` | Name of the new label column. It must not already exist in the catalogue. |
 | `label_ref_name` | `'Confirmed'` | Label for reference objects. |
 | `label_result_name` | `'Candidate'` | Label for selected objects. |
-| `save` | `False` | Write the result to a CSV file. The plot is saved separately, with `save_plot`. |
+| `save` | `False` | Write the result to a CSV file. The plots are saved separately, with `save_plot`. |
 | `output_catalogue` | `None` | Output file name. Giving one also turns on `save`. If it is not given, the default is `<input>_output.csv`. |
 
 ### Plot
 
 | Parameter | Default | Description |
 |---|---|---|
-| `show_plot` | `True` | Show the plot on screen. Set it to `False` to hide it. |
-| `save_plot` | `False` | Save the plot to a file. |
-| `plot_file` | `None` | Name of the plot file. Giving one also turns on `save_plot`. If it is not given, the default is `<catalogue_name>_cumulative_explained_variance.pdf`. With a DataFrame as input, it must be given to save the plot. |
+| `show_plot` | `True` | Show both plots on screen. Set it to `False` to hide them. |
+| `save_plot` | `False` | Save both plots to files. |
+| `variance_plot_file` | `None` | Name of the variance plot file. Giving one also turns on `save_plot`. The default is `<catalogue_name>_cumulative_explained_variance.pdf`. |
+| `projection_plot_file` | `None` | Name of the projection plot file. Giving one also turns on `save_plot`. The default is `<catalogue_name>_PC1_vs_PC2.pdf`, named after the dimensions plotted. |
+| `projection_dims` | `(1, 2)` | The two dimensions shown in the projection plot. |
+| `projection_coverage` | `0.9` | Fraction of the catalogue inside each axis of the projection plot, centred on the median. The axes are widened if needed so every candidate is inside. `None` shows every object. |
+| `projection_xlim`, `projection_ylim` | `None` | Fixed axis limits for the projection plot, for example `(-4, 4)`. They are kept as given, even if some candidates fall outside. |
+
+With a DataFrame as input, both plot file names must be given to save the plots.
 
 ### Run
 
@@ -247,7 +291,8 @@ Files written, when asked for:
 | File | When |
 |---|---|
 | `<input>_output.csv` or `output_catalogue` | `save=True` or `output_catalogue` given |
-| `<catalogue_name>_cumulative_explained_variance.pdf` or `plot_file` | `save_plot=True` or `plot_file` given |
+| `<catalogue_name>_cumulative_explained_variance.pdf` or `variance_plot_file` | `save_plot=True` or a plot file name given |
+| `<catalogue_name>_PC1_vs_PC2.pdf` or `projection_plot_file` | `save_plot=True` or a plot file name given |
 
 ---
 
@@ -255,7 +300,7 @@ Files written, when asked for:
 
 | Exception | When |
 |---|---|
-| `ValueError` | Unknown `method` or `selection`; MLPCA without `error_columns`; value and error lists of different lengths; both `n_dims` and `explained_variance` given; `n_dims` out of range; euclidean distance with a matching method other than `'nearest'`; an output column that would overwrite an existing one; `save=True` for a DataFrame input with no `output_catalogue`, or `save_plot=True` with no `plot_file`. |
+| `ValueError` | Unknown `method` or `selection`; MLPCA without `error_columns`; value and error lists of different lengths; both `n_dims` and `explained_variance` given; `n_dims` out of range; euclidean distance with a matching method other than `'nearest'`; an output column that would overwrite an existing one; `save=True` for a DataFrame input with no `output_catalogue`, or `save_plot=True` without both plot file names; `projection_dims` that are not two different dimensions of the auxiliary space. |
 | `KeyError` | A value, error or reference column is missing from the catalogue. |
 | `TypeError` | An input, output or plot file of the wrong type, or a keyword-only parameter given by position. |
 | `RuntimeError` | MLPCA did not converge within `max_iter`. |
@@ -276,6 +321,7 @@ A selection method is a function that takes the projected coordinates `X`, the d
 ## Other functions
 
 - `plot_cumulative_variance(variance_ratio, n_used=None, thresholds=(0.95, 0.99), chosen=None, chosen_label=None, xlabel='Principal Components', used_label=None, filename=None, show=True)`: plots the cumulative explained variance and returns `fig, ax`.
+- `plot_projection(x, y, is_ref, is_candidate, xlabel='PC1', ylabel='PC2', ref_label='Confirmed', candidate_label='Candidates', sample_label='Catalogue Sources', coverage=0.9, xlim=None, ylim=None, filename=None, show=True, log=None)`: plots the sample, the candidates and the confirmed objects, and returns `fig, ax`.
 - `MLPCA(X, Xsd, p, max_iter=1e5, log=print)`: maximum-likelihood PCA. It returns `U, S, V`, and `U @ S @ V` is the de-noised data. You can use it on its own.
 
 ---
