@@ -185,6 +185,12 @@ prosecco.prosecco('catalogue.csv', values,
 prosecco.prosecco('catalogue.csv', values, save_plot=True, show_plot=False)
 ```
 
+When the plots are shown but not saved, the run ends with a reminder of how to save them:
+
+```text
+The plots were not saved: to save them as .pdf files, set save_plot=True (or give names with variance_plot_file='name.pdf' and projection_plot_file='name.pdf')
+```
+
 With a DataFrame as input, there is no file name to build the default names from, so you must pass both file names to save the plots. With `show_plot=False` and `save_plot=False`, no plots are made.
 
 ### Drawing the plots on their own
@@ -211,13 +217,16 @@ fig, ax = plot_projection(result['PC1'], result['PC2'],
 
 ## Principal component equations
 
-Every PCA or MLPCA run prints the equations that build the plotted components, PC1 and PC2 by default, from the input variables:
+Every PCA or MLPCA run prints the equations that build the plotted components, PC1 and PC2 by default, from the input variables. It also says how many components the selection used:
 
 ```text
-Equations of the PCs from the input variables:
+Printing the equations of the first two principal components of the 3 used, from the input variables:
   PC1: 0.4521*(u-g) - 0.3012*(g-r) + 0.2210*(r-i) + ... + 1.2345
   PC2: -0.1180*(u-g) + 0.6044*(g-r) - 0.0371*(r-i) + ... - 0.5512
+The equations were not saved: to save them as a .txt file, set save_equations=True (or give a name with equations_file='name.txt')
 ```
+
+The last line appears only when the equations aren't saved.
 
 PCA subtracts the mean of each variable before projecting. The equations include that step in the constant term at the end, so they can be applied directly to the input values, for example to place new objects in the same space. Each variable name is written in parentheses, so that names containing a minus sign, like `u-g`, stay readable.
 
