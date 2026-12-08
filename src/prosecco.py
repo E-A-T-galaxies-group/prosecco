@@ -1,5 +1,5 @@
 '''
-PROSECCO: PROjection and SElection of Cluster Candidates and Outliers.
+PROSECCO: PROjection and SElection of globular Cluster Candidates and Outliers.
 
 The catalogue values are projected into an auxiliary space (PCA, MLPCA or UMAP) and the untagged
 objects that resemble a reference sample of confirmed globular clusters are selected there
