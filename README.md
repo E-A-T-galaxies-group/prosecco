@@ -1,6 +1,6 @@
 # PROSECCO
 
-**PRO**jection and **SE**lection of **C**luster **C**andidates and **O**utliers — version 0.6
+**PRO**jection and **SE**lection of globular **C**luster **C**andidates and **O**utliers — version 0.6
 
 PROSECCO selects extragalactic globular cluster (GC) candidates from a multi-band photometry catalogue. It projects the catalogue values (magnitudes, colours, etc.) into an auxiliary space with PCA, MLPCA or UMAP. Then it picks the untagged objects that look like a reference sample of confirmed GCs in that space. The selection uses statistical matching, as in R's MatchIt.
 
