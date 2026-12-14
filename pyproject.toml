@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "prosecco"
 dynamic = ["version"]   # read from __version__ in prosecco.py
-description = "PROjection and SElection of Cluster Candidates and Outliers: selection of extragalactic globular cluster candidates from multi-band photometry"
+description = "PROjection and SElection of globular Cluster Candidates and Outliers: selection of extragalactic globular cluster candidates from multi-band photometry"
 readme = "README.md"
 requires-python = ">=3.9"
 authors = [
@@ -30,6 +30,7 @@ dependencies = [
     "umap-learn",   # method='UMAP'
     "missforest",   # imputation of missing values (max_missing > 0)
     "lightgbm",     # needed by missforest, which does not declare it itself
+    "pymatchit-causal",  # distances other than 'euclidean' (imported as pymatchit)
 ]
 
 [project.urls]
