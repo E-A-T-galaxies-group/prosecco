@@ -356,20 +356,26 @@ fig, ax = plot_projection(result['PC1'], result['PC2'],
 
 ## Principal component equations
 
-Every PCA or MLPCA run builds the equations of all the components used to build the auxiliary space, as combinations of the input variables. They form a table with two columns:
+Every PCA or MLPCA run builds the equations of **all** the components, as combinations of the input variables: one per value column, not only those used in the selection. For example, 36 colours give 36 equations, even when 7 components reach 99% of the variance. They form a table:
 
-| dimension | equation |
-|---|---|
-| PC1 | `0.3423*(u-g) - 0.0833*(u-r) + 0.0329*(u-i) + ... - 0.0337` |
-| PC2 | `-0.3100*(u-g) + 0.0116*(u-r) - 0.3751*(u-i) + ... - 0.0403` |
-| PC3 | … |
+| dimension | equation | explained_variance | used |
+|---|---|---|---|
+| PC1 | `0.3423*(u-g) - 0.0833*(u-r) + 0.0329*(u-i) + ... - 0.0337` | 0.7235 | yes |
+| PC2 | `-0.3100*(u-g) + 0.0116*(u-r) - 0.3751*(u-i) + ... - 0.0403` | 0.2076 | yes |
+| … | … | … | … |
+| PC36 | … | 0.0000 | no |
+
+- **`dimension`:** the component's name.
+- **`equation`:** the equation that builds it from the input variables.
+- **`explained_variance`:** the component's share of the total variance.
+- **`used`:** `yes` for the components used in the selection, `no` for the rest.
 
 The run prints the first two rows, with each equation cut to 20 characters:
 
 ```text
 ============================= Equations ==============================
-Equations of the 4 principal components used, from the input variables.
-First 2 of 4, equations cut to 20 characters:
+Equations of all 10 principal components (4 used in the selection), from the input variables.
+First 2 of 10, equations cut to 20 characters:
   dimension  equation
   PC1        0.3423*(u-g) - 0.083...
   PC2        -0.3100*(u-g) + 0.01...
@@ -386,13 +392,14 @@ prosecco.prosecco('catalogue.csv', values, save_equations=True)
 prosecco.prosecco('catalogue.csv', values, equations_file='results/PC_equations.csv')
 ```
 
-Read it back with `pandas.read_csv`. The file uses the same `separator` as the catalogues.
+The file starts with the header line `dimension,equation,explained_variance,used`. Read it back with `pandas.read_csv`. The file uses the same `separator` as the catalogues.
 
 PCA subtracts the mean of each variable before projecting. The equations include that step in the constant term at the end, so they can be applied directly to the input values, for example to place new objects in the same space. Each variable name is written in parentheses, so that names containing a minus sign, like `u-g`, stay readable.
 
 A few details:
 
-- **Which components.** The table has every component used in the selection: as many as `explained_variance` or `n_dims` chose.
+- **Which components.** The table has every component, as many as there are value columns. The `used` column marks the ones the selection used, as chosen by `explained_variance` or `n_dims`.
+- **Colours from magnitudes.** Colours built from N magnitudes hold only N − 1 independent values: every colour is a difference of magnitudes. So with 36 colours from 9 magnitudes, only the first 8 components carry variance, and the rest show an `explained_variance` of 0. Their equations describe directions with no spread in the data, so they have no physical meaning.
 - **MLPCA.** The file is called `<name>_MLPC_equations.csv`, the dimensions are `MLPC1`, `MLPC2`, …, and the equations apply to the de-noised values.
 - **UMAP.** UMAP is non-linear, so it has no equations.
 - **Rounding.** Coefficients are rounded to 4 decimals. Values computed from the equations can differ from the `PC1`/`PC2` output columns by about 0.001.
@@ -410,6 +417,8 @@ When `prosecco` saves files, the names it builds all come from one base name, so
   - `results/run1_PC1_vs_PC2.pdf`
   - `results/run1_PC_equations.csv`
 - **Without it**, the base is the input catalogue's name: `catalogue.csv` gives `catalogue_output.csv`, `catalogue_cumulative_explained_variance.pdf`, and so on.
+
+**Folders are created when needed.** If a file goes into a folder that doesn't exist yet, such as `results/` in `output_catalogue='results/catalogue_output.csv'`, that folder is created, including nested ones like `results/run1/plots/`. The run prints `Created the folder results` when it does, and nothing when the folder already exists. The same holds for names you give yourself, and for the plot functions used on their own.
 
 A name you give explicitly (`variance_plot_file`, `projection_plot_file` or `equations_file`) always wins, and the other files keep their default names:
 
@@ -525,7 +534,7 @@ Only `input_catalogue`, `value_columns` and `error_columns` can be given by posi
 
 | Parameter | Default | Description |
 |---|---|---|
-| `save_equations` | `False` | PCA and MLPCA only. Save the table of the equations of every component used, as a CSV file. The first two are always printed. |
+| `save_equations` | `False` | PCA and MLPCA only. Save the table of the equations of every component (with its explained variance and whether the selection used it) as a CSV file. The first two are always printed. |
 | `equations_file` | `None` | Name of the equations file. Giving one also turns on `save_equations`. The default is `<name>_PC_equations.csv` (`_MLPC_equations.csv` for MLPCA), where `<name>` comes from `output_catalogue` or the input file. |
 
 With a DataFrame as input, both plot file names must be given to save the plots.
@@ -595,22 +604,9 @@ A selection method is a function that takes the projected coordinates `X`, the d
 
 ---
 
-## Changes in version 0.7
+## Version history
 
-**New:**
-- `make_colors` builds every colour from a set of magnitude columns. It first removes the sources with more than `max_missing` missing magnitudes, then imputes the remaining missing magnitudes with MissForest, so every colour of every source it keeps exists. A new `imputed_magnitudes` column lists what was filled in ([Building colours from magnitudes](#building-colours-from-magnitudes)).
-- `make_color_errors` builds the error of every colour from the magnitude errors, in the same order as `make_colors` ([Building colour errors](#building-colour-errors)).
-- When `output_catalogue` is given, the default names of the plots and the equations file are built from it, with only the suffixes changing ([File names](#file-names)). Names given explicitly still win.
-- The equations of **all** the components used are saved as a CSV table with the columns `dimension` and `equation`. The first two are printed, cut to 20 characters ([Principal component equations](#principal-component-equations)).
-- The printed output is split into steps, each starting with a header line, and long lists are printed five entries per line ([Printed output](#printed-output)). The missing-values step now also lists how many objects have 0, 1, 2, … missing values, and the run says when the output catalogue was not saved.
-
-**Changed:**
-- `prosecco`'s `max_missing` is now `None` by default. After `make_colors`, it keeps the same sources `make_colors` kept, with no setting needed. Otherwise it is 0, as before ([Without imputation](#without-imputation)).
-- `prosecco` now always removes objects with every value missing, since there is nothing to impute them from.
-- The equations file is now `<name>_PC_equations.csv` (a table) instead of `<name>_PC_equations.txt`, and it holds every component used, not only the two plotted ones.
-- `pc_equations` now returns a table (a pandas DataFrame) instead of a list of lines, and by default covers every component.
-- `pymatchit` comes from the `pymatchit-causal` package, now installed with PROSECCO. It is imported only when a distance other than `'euclidean'` is used.
-- With a distance other than `'euclidean'`, the matching weights are now rescaled to an average of 1 over the matched objects, as the euclidean matching does. Before, pymatchit's weights stayed below 1, so the default `weight_cut=1` selected no candidates.
+- **0.5.0**: first published version.
 
 ---
 
